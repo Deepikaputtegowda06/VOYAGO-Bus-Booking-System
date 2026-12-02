@@ -93,6 +93,7 @@ Version control and source code hosting
 System Architecture
 
 The project follows a layered Spring Boot architecture.
+```text
 
           USER
             |
@@ -118,11 +119,78 @@ The project follows a layered Spring Boot architecture.
             v
       MYSQL DATABASE
        BusBookings
+```
 
+**Prject Flowchart**
+```text
+
+bus-booking-management/
+│
+├── docs/
+│   └── screenshots/
+│       ├── Dashboard.png
+│       ├── NewBooking.png
+│       ├── AllBookings.png
+│       ├── SeatAvailability.png
+│       └── Reports.png
+│
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/busbooking/management/
+│   │   │       │
+│   │   │       ├── BusBookingManagementApplication.java
+│   │   │       │
+│   │   │       ├── controller/
+│   │   │       │   └── BusBookingController.java
+│   │   │       │
+│   │   │       ├── dto/
+│   │   │       │   └── BusBookingDTO.java
+│   │   │       │
+│   │   │       ├── entity/
+│   │   │       │   └── BusBooking.java
+│   │   │       │
+│   │   │       ├── exception/
+│   │   │       │   └── GlobalExceptionHandler.java
+│   │   │       │
+│   │   │       ├── repository/
+│   │   │       │   └── BusRepository.java
+│   │   │       │
+│   │   │       └── service/
+│   │   │           ├── BusBookingService.java
+│   │   │           └── BusBookingServiceImpl.java
+│   │   │
+│   │   └── resources/
+│   │       ├── static/
+│   │       │   ├── css/
+│   │       │   │   └── style.css
+│   │       │   │
+│   │       │   ├── js/
+│   │       │   │   └── app.js
+│   │       │   │
+│   │       │   └── index.html
+│   │       │
+│   │       ├── templates/
+│   │       └── application.properties
+│   │
+│   └── test/
+│       └── java/
+│
+├── .mvn/
+├── .gitignore
+├── .gitattributes
+├── HELP.md
+├── mvnw
+├── mvnw.cmd
+├── pom.xml
+├── README.md
+└── VOYAGO-Flowchart.md
+
+```
 Backend Package Structure
 
 
-OUTPUT 
+**OUTPUT**
 https://github.com/Deepikaputtegowda06/VOYAGO-Bus-Booking-System/blob/main/Screenshot%202026-12-01%20145705.png   
 
 http://github.com/Deepikaputtegowda06/VOYAGO-Bus-Booking-System/blob/main/Screenshot%202026-12-01%20145805.png  
