@@ -1,4 +1,3 @@
-
 const API_URL = "/api/v1/bus-bookings";
 const FARE_PER_KM = 2;
 
@@ -9,6 +8,11 @@ let currentDistance = null;
 let editingBookingId = null;
 
 document.addEventListener("DOMContentLoaded", function () {
+    const bind = (id, eventName, handler) => {
+        const element = document.getElementById(id);
+        if (element) element.addEventListener(eventName, handler);
+        else console.warn(`Element #${id} was not found in index.html`);
+    };
 
     document.querySelectorAll("[data-screen]").forEach(button => {
         button.addEventListener("click", function () {
@@ -16,62 +20,65 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    document.getElementById("bookingForm")
-        .addEventListener("submit", saveBooking);
+    bind("bookingForm", "submit", saveBooking);
 
-    document.getElementById("busNumber")
-        .addEventListener("change", function () {
-            selectedSeat = null;
-            loadAvailableSeats();
-        });
+    bind("busNumber", "change", function () {
+        selectedSeat = null;
+        loadAvailableSeats();
+    });
 
-    document.getElementById("travelDate")
-        .addEventListener("change", function () {
-            selectedSeat = null;
-            loadAvailableSeats();
-        });
+    bind("travelDate", "change", function () {
+        selectedSeat = null;
+        loadAvailableSeats();
+    });
 
-    document.getElementById("source")
-        .addEventListener("input", function () {
-            selectedSource = null;
-            currentDistance = null;
-            updateFareDisplay();
-            searchCities(this.value, "sourceSuggestions", "source");
-        });
+    bind("source", "change", function () {
+        selectedSource = travelPlaces.find(
+            place => place.name === this.value
+        ) || null;
 
-    document.getElementById("destination")
-        .addEventListener("input", function () {
-            selectedDestination = null;
-            currentDistance = null;
-            updateFareDisplay();
-            searchCities(this.value, "destinationSuggestions", "destination");
-        });
+        currentDistance = null;
+        updateFareDisplay();
+        calculateFare();
+    });
 
-    document.getElementById("routeReportForm")
-        .addEventListener("submit", searchRouteReport);
+    bind("destination", "change", function () {
+        selectedDestination = travelPlaces.find(
+            place => place.name === this.value
+        ) || null;
 
-    document.getElementById("dateReportForm")
-        .addEventListener("submit", searchDateReport);
+        currentDistance = null;
+        updateFareDisplay();
+        calculateFare();
+    });
 
-    document.getElementById("passengerReportForm")
-        .addEventListener("submit", searchPassengerReport);
+    bind("routeReportForm", "submit", searchRouteReport);
+    bind("dateReportForm", "submit", searchDateReport);
+    bind("passengerReportForm", "submit", searchPassengerReport);
+    bind("clearReportBtn", "click", clearReport);
 
-    document.getElementById("clearReportBtn")
-        .addEventListener("click", clearReport);
-
-    document.getElementById("reportResults").hidden = true;
+    const reportResults = document.getElementById("reportResults");
+    if (reportResults) reportResults.hidden = true;
 
     setMinimumTravelDate();
 
-    resetBookingForm();
+    loadTravelCatalogs()
+        .then(() => {
+            if (typeof resetBookingForm === "function") {
+                resetBookingForm();
+            }
+        })
+        .catch(error => {
+            console.error("Catalog initialization failed:", error);
+        });
 
     loadBookings();
 });
 
+
 /* ---------------- NAVIGATION ---------------- */
 
 function navigateTo(screenId) {
-
     document.querySelectorAll(".screen").forEach(screen => {
         screen.classList.remove("active-screen");
     });
@@ -92,31 +99,51 @@ function navigateTo(screenId) {
     });
 
     const titles = {
-        dashboardScreen: ["Dashboard", "Welcome to your travel management dashboard."],
-        newBookingScreen: ["New Booking", "Create a passenger reservation."],
-        bookingsScreen: ["All Bookings", "View all recorded passenger reservations."],
-        manageScreen: ["Manage Bookings", "Edit or cancel passenger reservations."],
-        reportsScreen: ["Reports", "Search bookings using different criteria."]
+        dashboardScreen: [
+            "Dashboard",
+            "Welcome to your travel management dashboard."
+        ],
+        newBookingScreen: [
+            "New Booking",
+            "Create a passenger reservation."
+        ],
+        bookingsScreen: [
+            "All Bookings",
+            "View all recorded passenger reservations."
+        ],
+        manageScreen: [
+            "Manage Bookings",
+            "Edit or cancel passenger reservations."
+        ],
+        reportsScreen: [
+            "Reports",
+            "Search bookings using different criteria."
+        ]
     };
 
-    document.getElementById("pageTitle").textContent = titles[screenId][0];
-    document.getElementById("pageSubtitle").textContent = titles[screenId][1];
+    const pageTitle = document.getElementById("pageTitle");
+    const pageSubtitle = document.getElementById("pageSubtitle");
 
-    if (screenId === "dashboardScreen") {
-        loadBookings();
+    if (titles[screenId]) {
+        if (pageTitle) pageTitle.textContent = titles[screenId][0];
+        if (pageSubtitle) pageSubtitle.textContent = titles[screenId][1];
     }
 
-    if (screenId === "bookingsScreen" || screenId === "manageScreen") {
+    if (
+        screenId === "dashboardScreen" ||
+        screenId === "bookingsScreen" ||
+        screenId === "manageScreen"
+    ) {
         loadBookings();
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+
 /* ---------------- DATE ---------------- */
 
 function setMinimumTravelDate() {
-
     const today = new Date();
 
     const year = today.getFullYear();
@@ -125,14 +152,17 @@ function setMinimumTravelDate() {
 
     const date = `${year}-${month}-${day}`;
 
-    document.getElementById("travelDate").min = date;
-    document.getElementById("reportDate").min = date;
+    const travelDate = document.getElementById("travelDate");
+    const reportDate = document.getElementById("reportDate");
+
+    if (travelDate) travelDate.min = date;
+    if (reportDate) reportDate.min = date;
 }
+
 
 /* ---------------- RESPONSE HANDLING ---------------- */
 
 async function readResponse(response) {
-
     const text = await response.text();
 
     let data = null;
@@ -146,7 +176,6 @@ async function readResponse(response) {
     }
 
     if (!response.ok) {
-
         let message = "Something went wrong.";
 
         if (data && typeof data === "object") {
@@ -161,11 +190,16 @@ async function readResponse(response) {
     return data;
 }
 
+
 /* ---------------- TOAST MESSAGE ---------------- */
 
 function showToast(message) {
-
     const container = document.getElementById("toastContainer");
+
+    if (!container) {
+        console.warn("Toast container was not found:", message);
+        return;
+    }
 
     const toast = document.createElement("div");
 
@@ -179,124 +213,120 @@ function showToast(message) {
     }, 3500);
 }
 
-/* ---------------- CITY AUTOCOMPLETE ---------------- */
 
-const citySearchTimers = {};
+/* ---------------- TRAVEL CATALOGS ---------------- */
 
-async function searchCities(value, suggestionId, inputId) {
+let travelPlaces = [];
+let travelBuses = [];
 
-    const suggestionBox = document.getElementById(suggestionId);
+async function loadTravelCatalogs() {
+    const busSelect = document.getElementById("busNumber");
+    const sourceSelect = document.getElementById("source");
+    const destinationSelect = document.getElementById("destination");
 
-    clearTimeout(citySearchTimers[inputId]);
-
-    if (value.trim().length < 2) {
-        suggestionBox.innerHTML = "";
-        return;
+    if (!busSelect || !sourceSelect || !destinationSelect) {
+        throw new Error("Bus or city dropdowns are missing from index.html.");
     }
 
-    citySearchTimers[inputId] = setTimeout(async () => {
+    busSelect.innerHTML =
+        '<option value="">Loading available buses...</option>';
 
-        try {
+    sourceSelect.innerHTML =
+        '<option value="">Loading places...</option>';
 
-            const params = new URLSearchParams({
-                q: value.trim(),
-                format: "jsonv2",
-                addressdetails: "1",
-                limit: "6",
-                countrycodes: "in"
-            });
+    destinationSelect.innerHTML =
+        '<option value="">Loading places...</option>';
 
-            const response = await fetch(
-                `https://nominatim.openstreetmap.org/search?${params.toString()}`
+    try {
+        const [busResponse, placeResponse] = await Promise.all([
+            fetch("/api/v1/catalog/buses", { cache: "no-store" }),
+            fetch("/api/v1/catalog/places", { cache: "no-store" })
+        ]);
+
+        const busesData = await readResponse(busResponse);
+        const placesData = await readResponse(placeResponse);
+
+        travelBuses = Array.isArray(busesData)
+            ? busesData
+            : (busesData.buses || []);
+
+        travelPlaces = Array.isArray(placesData)
+            ? placesData
+            : (placesData.places || []);
+
+        if (!travelBuses.length || !travelPlaces.length) {
+            throw new Error(
+                "The travel catalog is empty. Please check the catalog API."
             );
-
-            if (!response.ok) {
-                throw new Error("City suggestions are unavailable.");
-            }
-
-            const places = await response.json();
-
-            suggestionBox.innerHTML = "";
-
-            places.forEach(place => {
-
-                const address = place.address || {};
-
-                const cityName =
-                    address.city ||
-                    address.town ||
-                    address.village ||
-                    address.municipality ||
-                    address.county ||
-                    place.name ||
-                    place.display_name.split(",")[0];
-
-                const stateName = address.state || "";
-
-                const label = stateName
-                    ? `${cityName}, ${stateName}`
-                    : cityName;
-
-                const item = document.createElement("div");
-
-                item.className = "suggestion-item";
-                item.textContent = label;
-
-                item.addEventListener("click", function () {
-
-                    document.getElementById(inputId).value = cityName;
-
-                    suggestionBox.innerHTML = "";
-
-                    const selectedPlace = {
-                        name: cityName,
-                        lat: Number(place.lat),
-                        lon: Number(place.lon)
-                    };
-
-                    if (inputId === "source") {
-                        selectedSource = selectedPlace;
-                    } else {
-                        selectedDestination = selectedPlace;
-                    }
-
-                    calculateFare();
-                });
-
-                suggestionBox.appendChild(item);
-            });
-
-            if (places.length === 0) {
-                suggestionBox.innerHTML =
-                    '<div class="suggestion-item">No matching cities found.</div>';
-            }
-
-        } catch (error) {
-            suggestionBox.innerHTML = "";
-            showToast(error.message);
         }
 
-    }, 400);
+        busSelect.innerHTML =
+            '<option value="">Select bus number</option>';
+
+        travelBuses.forEach(bus => {
+            const busNumber = typeof bus === "string"
+                ? bus
+                : (bus.busNumber || bus.number || bus.name);
+
+            if (!busNumber) return;
+
+            const option = document.createElement("option");
+            option.value = busNumber;
+            option.textContent = busNumber;
+
+            busSelect.appendChild(option);
+        });
+
+        sourceSelect.innerHTML =
+            '<option value="">Select departure place</option>';
+
+        destinationSelect.innerHTML =
+            '<option value="">Select destination place</option>';
+
+        travelPlaces.forEach(place => {
+            const name = typeof place === "string"
+                ? place
+                : place.name;
+
+            if (!name) return;
+
+            const sourceOption = document.createElement("option");
+            sourceOption.value = name;
+            sourceOption.textContent = name;
+            sourceSelect.appendChild(sourceOption);
+
+            const destinationOption = document.createElement("option");
+            destinationOption.value = name;
+            destinationOption.textContent = name;
+            destinationSelect.appendChild(destinationOption);
+        });
+
+        console.log("Buses loaded:", travelBuses.length);
+        console.log("Places loaded:", travelPlaces.length);
+
+    } catch (error) {
+        busSelect.innerHTML =
+            '<option value="">Unable to load buses</option>';
+
+        sourceSelect.innerHTML =
+            '<option value="">Unable to load places</option>';
+
+        destinationSelect.innerHTML =
+            '<option value="">Unable to load places</option>';
+
+        showToast("Unable to load travel lists: " + error.message);
+
+        console.error("Travel catalog loading failed:", error);
+        throw error;
+    }
 }
 
-document.addEventListener("click", function (event) {
-
-    if (!event.target.closest("#source") &&
-        !event.target.closest("#sourceSuggestions")) {
-        document.getElementById("sourceSuggestions").innerHTML = "";
-    }
-
-    if (!event.target.closest("#destination") &&
-        !event.target.closest("#destinationSuggestions")) {
-        document.getElementById("destinationSuggestions").innerHTML = "";
-    }
-});
 
 /* ---------------- DISTANCE AND FARE ---------------- */
 
 async function calculateFare() {
-
     const info = document.getElementById("distanceInfo");
+    const fareInput = document.getElementById("ticketFare");
 
     if (!selectedSource || !selectedDestination) {
         updateFareDisplay();
@@ -309,16 +339,23 @@ async function calculateFare() {
     ) {
         currentDistance = null;
         updateFareDisplay();
-        info.className = "distance-info error mt-3";
-        info.textContent = "Source and destination must be different.";
+
+        if (info) {
+            info.className = "distance-info error mt-3";
+            info.textContent =
+                "Source and destination must be different.";
+        }
+
         return;
     }
 
-    info.className = "distance-info mt-3";
-    info.textContent = "Calculating road distance and ticket fare...";
+    if (info) {
+        info.className = "distance-info mt-3";
+        info.textContent =
+            "Calculating road distance and ticket fare...";
+    }
 
     try {
-
         const url =
             `https://router.project-osrm.org/route/v1/driving/` +
             `${selectedSource.lon},${selectedSource.lat};` +
@@ -345,45 +382,51 @@ async function calculateFare() {
 
         currentDistance = distanceKm;
 
-        const fare = Math.round(distanceKm * FARE_PER_KM * 100) / 100;
+        const fare =
+            Math.round(distanceKm * FARE_PER_KM * 100) / 100;
 
-        document.getElementById("ticketFare").value = fare.toFixed(2);
+        if (fareInput) {
+            fareInput.value = fare.toFixed(2);
+        }
 
-        info.className = "distance-info success mt-3";
-
-        info.textContent =
-            `Road Distance: ${distanceKm.toFixed(2)} km | ` +
-            `Fare: ₹${fare.toFixed(2)} | ` +
-            `Rate: ₹${FARE_PER_KM} per km`;
+        if (info) {
+            info.className = "distance-info success mt-3";
+            info.textContent =
+                `Road Distance: ${distanceKm.toFixed(2)} km | ` +
+                `Fare: ₹${fare.toFixed(2)} | ` +
+                `Rate: ₹${FARE_PER_KM} per km`;
+        }
 
     } catch (error) {
-
         currentDistance = null;
 
-        document.getElementById("ticketFare").value = "";
+        if (fareInput) fareInput.value = "";
 
-        info.className = "distance-info error mt-3";
-        info.textContent = error.message;
+        if (info) {
+            info.className = "distance-info error mt-3";
+            info.textContent = error.message;
+        }
     }
 }
 
+
 function updateFareDisplay() {
-
-    document.getElementById("ticketFare").value = "";
-
+    const fareInput = document.getElementById("ticketFare");
     const info = document.getElementById("distanceInfo");
 
-    info.className = "distance-info mt-3";
-    info.textContent =
-        "Select both cities from the suggestions to calculate the fare.";
-}
+    if (fareInput) fareInput.value = "";
 
+    if (info) {
+        info.className = "distance-info mt-3";
+        info.textContent =
+            "Select your departure and destination cities to calculate the fare.";
+    }
+}
 /* ---------------- SEAT AVAILABILITY ---------------- */
 
 let seatRequestNumber = 0;
 
 async function loadAvailableSeats(excludeBookingId = null) {
-
     const busNumber = document.getElementById("busNumber").value.trim();
     const travelDate = document.getElementById("travelDate").value;
 
@@ -399,23 +442,18 @@ async function loadAvailableSeats(excludeBookingId = null) {
         "No seat selected";
 
     if (!busNumber || !travelDate) {
-
         grid.innerHTML = "";
-
         message.className = "distance-info";
         message.textContent =
             "Enter the bus number and travel date to view available seats.";
-
         return;
     }
 
     grid.innerHTML = "";
-
     message.className = "distance-info";
     message.textContent = "Checking seat availability...";
 
     try {
-
         const params = new URLSearchParams({
             busNumber: busNumber,
             travelDate: travelDate
@@ -442,27 +480,23 @@ async function loadAvailableSeats(excludeBookingId = null) {
         renderSeatGrid(availableSeats);
 
         message.className = "distance-info success";
-
         message.textContent =
             `${availableSeats.length} of 50 seats are available for this bus and date.`;
 
     } catch (error) {
-
         if (requestNumber !== seatRequestNumber) {
             return;
         }
 
         grid.innerHTML = "";
-
         message.className = "distance-info error";
         message.textContent = error.message;
-
         showToast(error.message);
     }
 }
 
-function renderSeatGrid(availableSeats) {
 
+function renderSeatGrid(availableSeats) {
     const grid = document.getElementById("seatGrid");
 
     grid.innerHTML = "";
@@ -470,7 +504,6 @@ function renderSeatGrid(availableSeats) {
     const availableSet = new Set(availableSeats.map(Number));
 
     for (let seat = 1; seat <= 50; seat++) {
-
         const isAvailable = availableSet.has(seat);
 
         const button = document.createElement("button");
@@ -485,13 +518,10 @@ function renderSeatGrid(availableSeats) {
         );
 
         if (!isAvailable) {
-
             button.classList.add("booked");
             button.disabled = true;
             button.title = "Already booked";
-
         } else {
-
             button.title = "Select this seat";
 
             button.addEventListener("click", function () {
@@ -503,8 +533,8 @@ function renderSeatGrid(availableSeats) {
     }
 }
 
-function selectSeat(seatNumber) {
 
+function selectSeat(seatNumber) {
     const buttons = document.querySelectorAll(".seat-button");
 
     const chosenButton = Array.from(buttons).find(
@@ -531,10 +561,10 @@ function selectSeat(seatNumber) {
     });
 }
 
+
 /* ---------------- RESET FORM ---------------- */
 
 function resetBookingForm() {
-
     document.getElementById("bookingForm").reset();
 
     document.getElementById("bookingId").value = "";
@@ -546,16 +576,11 @@ function resetBookingForm() {
         '<i class="bi bi-check-circle"></i> Confirm Booking';
 
     document.getElementById("ticketFare").value = "";
-
     document.getElementById("seatNumber").value = "";
-
     document.getElementById("seatGrid").innerHTML = "";
 
     document.getElementById("selectedSeatText").textContent =
         "No seat selected";
-
-    document.getElementById("sourceSuggestions").innerHTML = "";
-    document.getElementById("destinationSuggestions").innerHTML = "";
 
     document.getElementById("seatAvailabilityMessage").textContent =
         "Enter the bus number and travel date to view available seats.";
@@ -573,10 +598,10 @@ function resetBookingForm() {
         new Date().toLocaleDateString("en-CA");
 }
 
+
 /* ---------------- SAVE BOOKING ---------------- */
 
 async function saveBooking(event) {
-
     event.preventDefault();
 
     const id = document.getElementById("bookingId").value;
@@ -604,7 +629,8 @@ async function saveBooking(event) {
         document.getElementById("ticketFare").value
     );
 
-    if (!passengerName || !busNumber || !source || !destination || !travelDate) {
+    if (!passengerName || !busNumber || !source ||
+        !destination || !travelDate) {
         showToast("Please complete all booking details.");
         return;
     }
@@ -629,8 +655,9 @@ async function saveBooking(event) {
         return;
     }
 
-    if (!selectedSource || !selectedDestination || currentDistance === null) {
-        showToast("Please select both cities from the recommendations.");
+    if (!selectedSource || !selectedDestination ||
+        currentDistance === null) {
+        showToast("Please select both cities from the dropdown lists.");
         return;
     }
 
@@ -638,7 +665,9 @@ async function saveBooking(event) {
         Math.round(currentDistance * FARE_PER_KM * 100) / 100;
 
     if (Math.abs(ticketFare - expectedFare) > 0.01) {
-        showToast("Fare calculation is incomplete. Please select your cities again.");
+        showToast(
+            "Fare calculation is incomplete. Please select your cities again."
+        );
         return;
     }
 
@@ -658,7 +687,6 @@ async function saveBooking(event) {
     saveButton.textContent = "Please wait...";
 
     try {
-
         const response = await fetch(
             id ? `${API_URL}/${id}` : API_URL,
             {
@@ -673,7 +701,9 @@ async function saveBooking(event) {
         await readResponse(response);
 
         showToast(
-            id ? "Booking updated successfully!" : "Booking created successfully!"
+            id
+                ? "Booking updated successfully!"
+                : "Booking created successfully!"
         );
 
         resetBookingForm();
@@ -683,13 +713,10 @@ async function saveBooking(event) {
         navigateTo("dashboardScreen");
 
     } catch (error) {
-
         showToast(error.message);
-
         await loadAvailableSeats(id ? Number(id) : null);
 
     } finally {
-
         saveButton.disabled = false;
 
         saveButton.innerHTML =
@@ -697,14 +724,12 @@ async function saveBooking(event) {
     }
 }
 
+
 /* ---------------- LOAD BOOKINGS ---------------- */
 
 async function loadBookings() {
-
     try {
-
         const response = await fetch(API_URL);
-
         const bookings = await readResponse(response);
 
         renderDashboard(bookings);
@@ -712,7 +737,6 @@ async function loadBookings() {
         renderManageBookings(bookings);
 
     } catch (error) {
-
         showToast(error.message);
 
         document.getElementById("recentBookingsBody").innerHTML =
@@ -725,11 +749,9 @@ async function loadBookings() {
             '<tr><td colspan="8" class="text-center">Unable to load bookings.</td></tr>';
     }
 }
-
 /* ---------------- DASHBOARD ---------------- */
 
 function renderDashboard(bookings) {
-
     const totalBookings = bookings.length;
 
     const totalBuses = new Set(
@@ -750,7 +772,8 @@ function renderDashboard(bookings) {
     document.getElementById("totalFare").textContent =
         `₹${totalFare.toFixed(2)}`;
 
-    const recentBody = document.getElementById("recentBookingsBody");
+    const recentBody =
+        document.getElementById("recentBookingsBody");
 
     recentBody.innerHTML = "";
 
@@ -759,15 +782,12 @@ function renderDashboard(bookings) {
         .slice(0, 5);
 
     if (recentBookings.length === 0) {
-
         recentBody.innerHTML =
             '<tr><td colspan="6" class="text-center">No bookings found.</td></tr>';
-
         return;
     }
 
     recentBookings.forEach(booking => {
-
         const row = document.createElement("tr");
 
         row.innerHTML = `
@@ -783,24 +803,21 @@ function renderDashboard(bookings) {
     });
 }
 
+
 /* ---------------- ALL BOOKINGS ---------------- */
 
 function renderAllBookings(bookings) {
-
     const body = document.getElementById("allBookingsBody");
 
     body.innerHTML = "";
 
     if (bookings.length === 0) {
-
         body.innerHTML =
             '<tr><td colspan="8" class="text-center">No bookings found.</td></tr>';
-
         return;
     }
 
     bookings.forEach(booking => {
-
         const row = document.createElement("tr");
 
         row.innerHTML = `
@@ -818,24 +835,21 @@ function renderAllBookings(bookings) {
     });
 }
 
+
 /* ---------------- MANAGE BOOKINGS ---------------- */
 
 function renderManageBookings(bookings) {
-
     const body = document.getElementById("manageBookingsBody");
 
     body.innerHTML = "";
 
     if (bookings.length === 0) {
-
         body.innerHTML =
             '<tr><td colspan="8" class="text-center">No bookings found.</td></tr>';
-
         return;
     }
 
     bookings.forEach(booking => {
-
         const row = document.createElement("tr");
 
         row.innerHTML = `
@@ -863,12 +877,11 @@ function renderManageBookings(bookings) {
     });
 }
 
+
 /* ---------------- EDIT BOOKING ---------------- */
 
 async function editBooking(id) {
-
     try {
-
         const response = await fetch(`${API_URL}/${id}`);
 
         const booking = await readResponse(response);
@@ -877,12 +890,24 @@ async function editBooking(id) {
 
         editingBookingId = id;
 
-        document.getElementById("bookingId").value = booking.bookingId;
-        document.getElementById("passengerName").value = booking.passengerName;
-        document.getElementById("busNumber").value = booking.busNumber;
-        document.getElementById("source").value = booking.source;
-        document.getElementById("destination").value = booking.destination;
-        document.getElementById("travelDate").value = booking.travelDate;
+        document.getElementById("bookingId").value =
+            booking.bookingId;
+
+        document.getElementById("passengerName").value =
+            booking.passengerName;
+
+        document.getElementById("busNumber").value =
+            booking.busNumber;
+
+        document.getElementById("source").value =
+            booking.source;
+
+        document.getElementById("destination").value =
+            booking.destination;
+
+        document.getElementById("travelDate").value =
+            booking.travelDate;
+
         document.getElementById("ticketFare").value =
             Number(booking.ticketFare).toFixed(2);
 
@@ -902,7 +927,7 @@ async function editBooking(id) {
             "distance-info error mt-3";
 
         document.getElementById("distanceInfo").textContent =
-            "Select the source and destination cities again to recalculate the fare before updating.";
+            "Choose the source and destination again to recalculate the fare before updating.";
 
         navigateTo("newBookingScreen");
 
@@ -911,15 +936,14 @@ async function editBooking(id) {
         selectSeat(booking.seatNumber);
 
     } catch (error) {
-
         showToast(error.message);
     }
 }
 
+
 /* ---------------- CANCEL BOOKING ---------------- */
 
 async function cancelBooking(id) {
-
     const confirmed = confirm(
         `Are you sure you want to cancel booking #${id}?`
     );
@@ -929,7 +953,6 @@ async function cancelBooking(id) {
     }
 
     try {
-
         const response = await fetch(`${API_URL}/${id}`, {
             method: "DELETE"
         });
@@ -943,15 +966,12 @@ async function cancelBooking(id) {
         await loadBookings();
 
     } catch (error) {
-
         showToast(error.message);
     }
 }
-
 /* ---------------- REPORTS ---------------- */
 
 async function searchRouteReport(event) {
-
     event.preventDefault();
 
     const source =
@@ -968,8 +988,8 @@ async function searchRouteReport(event) {
     await runReport(`/reports/route?${params.toString()}`);
 }
 
-async function searchDateReport(event) {
 
+async function searchDateReport(event) {
     event.preventDefault();
 
     const travelDate =
@@ -982,8 +1002,8 @@ async function searchDateReport(event) {
     await runReport(`/reports/date?${params.toString()}`);
 }
 
-async function searchPassengerReport(event) {
 
+async function searchPassengerReport(event) {
     event.preventDefault();
 
     const passengerName =
@@ -996,10 +1016,9 @@ async function searchPassengerReport(event) {
     await runReport(`/reports/passenger?${params.toString()}`);
 }
 
+
 async function runReport(endpoint) {
-
     try {
-
         const response = await fetch(`${API_URL}${endpoint}`);
 
         const bookings = await readResponse(response);
@@ -1007,33 +1026,28 @@ async function runReport(endpoint) {
         renderReportResults(bookings);
 
     } catch (error) {
-
         showToast(error.message);
     }
 }
 
-function renderReportResults(bookings) {
 
+function renderReportResults(bookings) {
     const results = document.getElementById("reportResults");
     const body = document.getElementById("reportTableBody");
 
     results.hidden = false;
-
     body.innerHTML = "";
 
     document.getElementById("reportResultCount").textContent =
         `${bookings.length} booking(s) found`;
 
     if (bookings.length === 0) {
-
         body.innerHTML =
             '<tr><td colspan="8" class="text-center">No matching bookings found.</td></tr>';
-
         return;
     }
 
     bookings.forEach(booking => {
-
         const row = document.createElement("tr");
 
         row.innerHTML = `
@@ -1051,8 +1065,8 @@ function renderReportResults(bookings) {
     });
 }
 
-function clearReport() {
 
+function clearReport() {
     document.getElementById("reportResults").hidden = true;
     document.getElementById("reportTableBody").innerHTML = "";
 
@@ -1061,10 +1075,10 @@ function clearReport() {
     document.getElementById("passengerReportForm").reset();
 }
 
+
 /* ---------------- UTILITIES ---------------- */
 
 function formatDate(dateValue) {
-
     if (!dateValue) {
         return "-";
     }
@@ -1078,10 +1092,9 @@ function formatDate(dateValue) {
     return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
+
 function escapeHTML(value) {
-
     return String(value ?? "").replace(/[&<>"']/g, function (character) {
-
         const entities = {
             "&": "&amp;",
             "<": "&lt;",
