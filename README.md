@@ -6,7 +6,7 @@ The application allows users to create, view, search, update and cancel bus book
 
 Live Application
 
-**Live URL: https://voyago-bus-booking-system-production-b0172599.up.railway.app/**
+**Live URL: https://voyago-bus-booking-system-production-49eb2a73.up.railway.app/**
 
 **Project Overview**
 
