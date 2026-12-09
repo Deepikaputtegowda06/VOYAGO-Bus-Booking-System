@@ -186,7 +186,22 @@ bus-booking-management/
 ├── README.md
 └── VOYAGO-Flowchart.md
 
-```
+### **API Endpoints**
+
+**Base URL:** `/api/v1/hall-bookings`
+
+| HTTP Method | Endpoint                                 | Description                |
+| ----------- | ---------------------------------------- | -------------------------- |
+| GET         | `/api/v1/hall-bookings`                  | Retrieve all bookings      |
+| GET         | `/api/v1/hall-bookings/{id}`             | Retrieve a booking by ID   |
+| POST        | `/api/v1/hall-bookings`                  | Add a new booking          |
+| PUT         | `/api/v1/hall-bookings/{id}`             | Update a booking           |
+| DELETE      | `/api/v1/hall-bookings/{id}`             | Delete a booking           |
+| GET         | `/api/v1/hall-bookings/reports/dates`    | Generate date range report |
+| GET         | `/api/v1/hall-bookings/reports/capacity` | Generate capacity report   |
+| GET         | `/api/v1/hall-bookings/reports/status`   | Generate status report     |
+
+
 Backend Package Structure
 
 
