@@ -1,3 +1,20 @@
+
+**OUTPUT**
+
+<img width="1917" height="967" alt="Screenshot 2026-12-08 151005" src="https://github.com/user-attachments/assets/e0e7c937-8692-4903-998e-043c65545a24" />
+
+
+<img width="1917" height="891" alt="Screenshot 2026-12-08 151027" src="https://github.com/user-attachments/assets/5aa15534-15fb-402c-a488-3bd4f8c738c5" />
+
+<img width="1917" height="791" alt="Screenshot 2026-12-08 151045" src="https://github.com/user-attachments/assets/93988eb0-85db-410f-b187-1f2e2ed9ce2a" />
+
+<img width="1912" height="961" alt="Screenshot 2026-12-08 151105" src="https://github.com/user-attachments/assets/2e4402bf-6196-4058-9a98-fadd4eee44b6" />
+
+<img width="1105" height="605" alt="Screenshot 2026-12-09 112246" src="https://github.com/user-attachments/assets/bb0b2306-fba3-4316-9dc7-34f1453c55f3" />
+
+<img width="883" height="347" alt="Screenshot 2026-12-09 112426" src="https://github.com/user-attachments/assets/336a5bc6-c5e8-4b6c-815f-faf250959128" />  
+<img width="1917" height="967" alt="Screenshot 2026-12-08 151005" src="https://github.com/user-attachments/assets/e3a4a40e-4b63-446f-b2e0-5a36e69424b4" />
+
 **VOYAGO – Bus Booking Management System**
 
 A full-stack Bus Travel Booking Management System developed using Spring Boot, Spring Data JPA, MySQL, HTML5, CSS3, Bootstrap 5 and JavaScript.
@@ -205,21 +222,7 @@ bus-booking-management/
 Backend Package Structure
 
 
-**OUTPUT**
 
-<img width="1917" height="967" alt="Screenshot 2026-12-08 151005" src="https://github.com/user-attachments/assets/e0e7c937-8692-4903-998e-043c65545a24" />
-
-
-<img width="1917" height="891" alt="Screenshot 2026-12-08 151027" src="https://github.com/user-attachments/assets/5aa15534-15fb-402c-a488-3bd4f8c738c5" />
-
-<img width="1917" height="791" alt="Screenshot 2026-12-08 151045" src="https://github.com/user-attachments/assets/93988eb0-85db-410f-b187-1f2e2ed9ce2a" />
-
-<img width="1912" height="961" alt="Screenshot 2026-12-08 151105" src="https://github.com/user-attachments/assets/2e4402bf-6196-4058-9a98-fadd4eee44b6" />
-
-<img width="1105" height="605" alt="Screenshot 2026-12-09 112246" src="https://github.com/user-attachments/assets/bb0b2306-fba3-4316-9dc7-34f1453c55f3" />
-
-<img width="883" height="347" alt="Screenshot 2026-12-09 112426" src="https://github.com/user-attachments/assets/336a5bc6-c5e8-4b6c-815f-faf250959128" />  
-<img width="1917" height="967" alt="Screenshot 2026-12-08 151005" src="https://github.com/user-attachments/assets/e3a4a40e-4b63-446f-b2e0-5a36e69424b4" />
 
 
 
