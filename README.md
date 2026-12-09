@@ -10,7 +10,9 @@
 
 <img width="1912" height="961" alt="Screenshot 2026-12-08 151105" src="https://github.com/user-attachments/assets/2e4402bf-6196-4058-9a98-fadd4eee44b6" />
 
-<img width="1105" height="605" alt="Screenshot 2026-12-09 112246" src="https://github.com/user-attachments/assets/bb0b2306-fba3-4316-9dc7-34f1453c55f3" />
+<img width="1917" height="791" alt="Screenshot 2026-12-08 151045" src="https://github.com/user-attachments/assets/18511b60-7781-4506-aebe-ee8749fc6f75" />  
+
+
 
 
 **VOYAGO – Bus Booking Management System**
