@@ -219,7 +219,7 @@ bus-booking-management/
 | GET         | `/api/v1/hall-bookings/reports/status`   | Generate status report     |
 
 
-Backend Package Structure
+
 
 
 
